@@ -60,6 +60,7 @@ jobs:
           SO_LUOT: "2"
           BO_VE: egl
         run: |
+          ~/venv/bin/pip install -q edge-tts
           printf '%s' "$JOB" > job.json
           ~/venv/bin/python -u anime/lam_phim.py --giong job.json tam
       - id: viec

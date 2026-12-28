@@ -21,13 +21,51 @@ def mo(p):
 DOC = "([s,o])=>{window.kb=docKB(s,o);return{ten:kb.ten,kieu:kb.kieu,nhac:kb.nhac,loi:kb.loi,bao:kb.bao,bai:kb.bai,canh:kb.canh.length}}"
 def tuy(job): return {'kieu': job.get('che', ''), 'giongKe': job.get('giong_ke') or None}
 def nhanh(x, k, sr): return np.frombuffer(subprocess.run([FF, '-v', 'error', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', '-', '-af', f'atempo={k}', '-f', 'f32le', '-'], input=x.astype(np.float32).tobytes(), capture_output=True).stdout, np.float32).copy()
+EDGE_VOICES = ['en-US-AndrewMultilingualNeural', 'en-US-BrianMultilingualNeural', 'en-US-GuyNeural', 'en-US-EricNeural']
+EDGE_EMO = {
+    'ngac': ('+6%', '+6Hz'),
+    'cuoi': ('+5%', '+4Hz'),
+    'het': ('+9%', '+7Hz'),
+    'buon': ('-8%', '-4Hz'),
+    'gian': ('+8%', '-3Hz'),
+    'vua': ('+2%', '+2Hz'),
+    'lanh': ('-4%', '-3Hz'),
+}
+def doc_edge_tts(loi_list, tam, sr):
+    import asyncio, edge_tts
+    voice_map = {}; used = []
+    def pick(item):
+        g = str(item.get('giong') or '').strip()
+        if g.endswith('Neural'): return g
+        ai = item.get('ai') or 'ke'
+        if ai not in voice_map:
+            v = next((x for x in EDGE_VOICES if x not in used), EDGE_VOICES[len(voice_map) % len(EDGE_VOICES)])
+            voice_map[ai] = v; used.append(v)
+        return voice_map[ai]
+    async def synth_one(idx, item):
+        v = pick(item); rate, pitch = EDGE_EMO.get(item.get('e') or '', ('+0%', '+0Hz'))
+        mp3 = f'{tam}/edge_{idx:03d}.mp3'
+        text = (item.get('loi') or item.get('hien') or '').strip()
+        comm = edge_tts.Communicate(text, v, rate=rate, pitch=pitch)
+        await comm.save(mp3)
+        raw = subprocess.run([FF, '-v', 'error', '-i', mp3, '-f', 'f32le', '-ac', '1', '-ar', str(sr), '-'], capture_output=True, check=True).stdout
+        arr = np.frombuffer(raw, np.float32).copy()
+        return arr if len(arr) else np.zeros(int(sr * 0.4), np.float32)
+    async def run_all():
+        G = []; kt = []
+        for i, item in enumerate(loi_list):
+            log(f'  edge-tts [{i + 1}/{len(loi_list)}] {item.get("ai")}: {(item.get("loi") or "")[:40]}')
+            G.append(await synth_one(i, item)); kt.append({'cau': i, 'diem': 1.0})
+        return G, kt
+    return asyncio.run(run_all())
 def giong(job, tam):
     import dung_phim as D
     t0 = time.time(); os.makedirs(tam, exist_ok=True)
     with sync_playwright() as p:
         b, pg, loi = mo(p); kb = pg.evaluate(DOC, [job['script'], tuy(job)]); log('Phim:', kb['ten'], len(kb['loi']), 'câu. Lưu ý:', kb['bao'], loi)
         if not kb['loi']: raise RuntimeError('Kịch bản chưa có câu nào để đọc. Hãy xem kịch bản mẫu.')
-        G, kt = D.doc_giong(kb['loi'], tam)
+        use_en = bool(re.search(r'^NGÔN\s*NGỮ\s*:\s*en', job['script'], re.I | re.M)) and os.environ.get('FAKE_TTS') != '1'
+        G, kt = doc_edge_tts(kb['loi'], tam, D.SR) if use_en else D.doc_giong(kb['loi'], tam)
         if kb['kieu'] == 'ke': G = [nhanh(x, 1.08, D.SR) for x in G]
         dai = [round(len(x) / D.SR, 3) for x in G]; tl = pg.evaluate("d=>{const t=dungKB(kb,d);return{T:t.T,noi:t.noi,am:t.am,shots:t.shots.map(s=>({t0:s.t0,t1:s.t1,co:s.co})),canh:t.canh.map(c=>({t0:c.t0,t1:c.t1,amb:c.amb}))}}", dai)
         w, env = D.tron_tieng(tl, G, job.get('nhac') or kb['nhac'], float(job.get('nhac_vol', 50)), tam)
