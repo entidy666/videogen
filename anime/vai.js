@@ -28,6 +28,7 @@ V('y_ta','Y tá',['y tá','bảo mẫu'],{toc:1,nu:1,ao:m('#c8e8f0','#7a90c0'),a
 V('bao_ve','Bảo vệ',['bảo vệ','công an','cảnh sát','vệ sĩ','sát thủ','chiến thần','đại ca xã hội','đại ca','nhân viên sân bay','hải quan'],{toc:5,ao:m('#4a6a9a'),aoK:'so_mi',taydai:1,quan:m('#2a3448'),giay:m('#20202c'),giong:'Phạm Tuyên',sc:1.05});
 V('be_trai','Bé trai',['bé trai','cậu bé','em bé','thằng bé','bé trai thiên tài','cháu trai'],{toc:0,ao:m('#5fb8e8'),aoK:'nam',quan:m('#c8803c'),giay:m('#ed4033'),giong:'Quỳnh Anh',sc:.70});
 V('be_gai','Bé gái',['bé gái','cô bé con','cháu gái','con bé'],{toc:3,nu:1,ao:m('#ffd35a'),aoK:'tron',vay:.36,quan:m('#ffd35a'),giay:m('#d8607a'),giong:'Quỳnh Anh',sc:.68,mat:{nu:1}});
+V('maverick','Neon Maverick',['maverick','neon maverick','neon masked maverick','mascot','nhân vật đen','anh áo đen'],{toc:0,toc_:['#22242a','#0f1014'],da:['#e6e8ec','#9aa0ac'],ao:m('#24262e','#101116'),aoK:'tron',taydai:1,quan:m('#1e2028','#0d0e12'),giay:m('#181920','#090a0d'),co:m('#e8eaf0','#9aa0ac'),giong:'Thiện Minh'});
 // ---- cổ tích ----
 V('trai_ngheo','Chàng trai nghèo',['chàng trai nghèo','thạch sanh','tiều phu','chàng tiều phu','anh nông dân','nông dân','người em','khoai','anh khoai','chử đồng tử'],{toc:4,da:daNau,khan:m('#8a5a34'),ao:m('#a8703f'),aoK:'co_trang',quan:m('#6a4a34'),giay:m('#8a6a44'),giong:'Hải Đăng'});
 V('co_tam','Cô Tấm',['tấm','cô tấm','cô gái nghèo','thiếu nữ','nàng'],{toc:3,nu:1,taydai:1,ao:m('#b87a5a'),aoK:'co_trang',vay:.16,quan:m('#5a3a3a'),giay:m('#8a5a44'),khan:m('#4a7a5a'),bang:0,giong:'Trúc Ly',sc:.95,mat:{nu:1}});
