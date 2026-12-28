@@ -57,7 +57,9 @@ def doc_edge_tts(loi_list, tam, sr):
             log(f'  edge-tts [{i + 1}/{len(loi_list)}] {item.get("ai")}: {(item.get("loi") or "")[:40]}')
             G.append(await synth_one(i, item)); kt.append({'cau': i, 'diem': 1.0})
         return G, kt
-    return asyncio.run(run_all())
+    import concurrent.futures
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as ex:
+        return ex.submit(lambda: asyncio.run(run_all())).result()
 def giong(job, tam):
     import dung_phim as D
     t0 = time.time(); os.makedirs(tam, exist_ok=True)
