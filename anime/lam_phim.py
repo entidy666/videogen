@@ -21,7 +21,7 @@ def mo(p):
 DOC = "([s,o])=>{window.kb=docKB(s,o);return{ten:kb.ten,kieu:kb.kieu,nhac:kb.nhac,loi:kb.loi,bao:kb.bao,bai:kb.bai,canh:kb.canh.length}}"
 def tuy(job): return {'kieu': job.get('che', ''), 'giongKe': job.get('giong_ke') or None}
 def nhanh(x, k, sr): return np.frombuffer(subprocess.run([FF, '-v', 'error', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', '-', '-af', f'atempo={k}', '-f', 'f32le', '-'], input=x.astype(np.float32).tobytes(), capture_output=True).stdout, np.float32).copy()
-EDGE_VOICES = ['en-US-AndrewMultilingualNeural', 'en-US-BrianMultilingualNeural', 'en-US-GuyNeural', 'en-US-EricNeural']
+EDGE_VOICES = ['en-US-GuyNeural', 'en-US-ChristopherNeural', 'en-US-EricNeural', 'en-GB-RyanNeural', 'en-US-AndrewMultilingualNeural', 'en-US-BrianMultilingualNeural']
 EDGE_EMO = {
     'ngac': ('+6%', '+6Hz'),
     'cuoi': ('+5%', '+4Hz'),
@@ -45,12 +45,23 @@ def doc_edge_tts(loi_list, tam, sr):
     async def synth_one(idx, item):
         v = pick(item); rate, pitch = EDGE_EMO.get(item.get('e') or '', ('+0%', '+0Hz'))
         mp3 = f'{tam}/edge_{idx:03d}.mp3'
-        text = (item.get('loi') or item.get('hien') or '').strip()
-        comm = edge_tts.Communicate(text, v, rate=rate, pitch=pitch)
-        await comm.save(mp3)
-        raw = subprocess.run([FF, '-v', 'error', '-i', mp3, '-f', 'f32le', '-ac', '1', '-ar', str(sr), '-'], capture_output=True, check=True).stdout
-        arr = np.frombuffer(raw, np.float32).copy()
-        return arr if len(arr) else np.zeros(int(sr * 0.4), np.float32)
+        text = re.sub(r'\.{2,}', ', ', (item.get('loi') or item.get('hien') or '').strip()).strip(' ,')
+        if not text: return np.zeros(int(sr * 0.4), np.float32)
+        cands = [v] + [x for x in EDGE_VOICES if x != v]
+        last_err = None
+        for attempt in range(4):
+            cur_v = cands[attempt % len(cands)]
+            try:
+                comm = edge_tts.Communicate(text, cur_v, rate=rate, pitch=pitch)
+                await comm.save(mp3)
+                raw = subprocess.run([FF, '-v', 'error', '-i', mp3, '-f', 'f32le', '-ac', '1', '-ar', str(sr), '-'], capture_output=True, check=True).stdout
+                arr = np.frombuffer(raw, np.float32).copy()
+                if len(arr): return arr
+            except Exception as ex:
+                last_err = ex
+                log(f'    edge-tts retry {attempt + 1} ({cur_v}): {ex}')
+                await asyncio.sleep(1.5 * (attempt + 1))
+        raise RuntimeError(f'edge-tts bị chặn hoặc lỗi tạm thời sau 4 lần thử: {last_err}')
     async def run_all():
         G = []; kt = []
         for i, item in enumerate(loi_list):
